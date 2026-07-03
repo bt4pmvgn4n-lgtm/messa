@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>PerAim V.I.P</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Courier New', 'Fira Code', monospace; }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: #0a0e2a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.10;
+            pointer-events: none;
+        }
+        .glitch-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg, rgba(0,100,255,0.012) 0px, rgba(0,0,30,0.2) 2px, rgba(0,100,255,0.008) 4px);
+            animation: scanline 10s linear infinite;
+        }
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100%); }
+        }
+        .glass {
+            background: rgba(8, 12, 40, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid #3a7bd5;
+            box-shadow: 0 0 60px rgba(58, 123, 213, 0.12), inset 0 0 60px rgba(58, 123, 213, 0.03);
+            border-radius: 16px;
+            padding: 28px 24px;
+            width: 780px;
+            max-width: 98%;
+            position: relative;
+            z-index: 1;
+            margin: 10px auto;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+        .glass::-webkit-scrollbar { width: 4px; }
+        .glass::-webkit-scrollbar-thumb { background: #3a7bd5; border-radius: 4px; }
+        .glass::-webkit-scrollbar-track { background: rgba(0,20,60,0.2); }
+
+        .page { display: none; flex-direction: column; gap: 18px; animation: fadeIn 0.25s ease; }
+        .page.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0.2; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2, h3 {
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: #6aafff;
+            text-shadow: 0 0 20px rgba(58, 123, 213, 0.25), 0 0 60px rgba(58, 123, 213, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            font-size: 1.3rem;
+        }
+        h2 i { color: #3a7bd5; font-size: 1.5rem; text-shadow: 0 0 30px rgba(58, 123, 213, 0.25); }
+        .sub { color: #88bbee; font-size: 0.78rem; margin-top: -6px; opacity: 0.7; letter-spacing: 1px; }
+
+        input, select, button {
+            background: rgba(4, 8, 30, 0.85);
+            border: 1px solid #3a7bd5;
+            border-radius: 6px;
+            padding: 12px 18px;
+            color: #aacdff;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+            font-family: 'Courier New', monospace;
+        }
+        input:focus, select:focus { border-color: #6aafff; box-shadow: 0 0 30px rgba(58, 123, 213, 0.12); }
+        input::placeholder { color: #335588; }
+        button {
+            background: #0a1a3a;
+            border: 1px solid #3a7bd5;
+            font-weight: 600;
+            color: #6aafff;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(58, 123, 213, 0.05);
+            transition: 0.15s;
+            letter-spacing: 1px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            min-height: 48px;
+        }
+        button:hover { background: #142a5a; box-shadow: 0 0 40px rgba(58, 123, 213, 0.12); }
+        button.secondary { background: rgba(10, 20, 50, 0.5); border-color: #2a5a8a; color: #5599dd; box-shadow: none; }
+        button.danger { border-color: #ff4466; color: #ff4466; background: rgba(60,0,20,0.3); }
+        button.small-toggle {
+            min-height: 28px;
+            padding: 2px 12px;
+            font-size: 0.6rem;
+            background: rgba(4, 8, 30, 0.7);
+            border: 1px solid #2a5a8a;
+            color: #5588bb;
+            min-width: 48px;
+        }
+        button.small-toggle.on {
+            background: #3a7bd5;
+            color: #fff;
+            border-color: #6aafff;
+        }
+
+        .key-input-area { display: flex; gap: 12px; flex-wrap: wrap; }
+        .key-input-area input { flex: 2; min-width: 160px; }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .feature-item {
+            background: rgba(6, 12, 40, 0.5);
+            border-radius: 6px;
+            padding: 10px 14px 10px 18px;
+            display: flex;
+            flex-direction: column;
+            border-left: 3px solid #3a7bd5;
+            border: 1px solid rgba(58, 123, 213, 0.08);
+            gap: 6px;
+        }
+        .feature-item .feature-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .feature-item .feature-header span { color: #99ccff; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; }
+        .feature-item .feature-header span i { width: 22px; color: #3a7bd5; font-size: 0.95rem; }
+        .toggle-btn {
+            background: rgba(4, 8, 30, 0.7);
+            border-radius: 6px;
+            padding: 4px 14px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            border: 1px solid #2a5a8a;
+            color: #5588bb;
+            min-width: 58px;
+            justify-content: center;
+            box-shadow: none;
+            background: #0a1a30;
+            letter-spacing: 1px;
+            min-height: 32px;
+        }
+        .toggle-btn.on {
+            background: #3a7bd5;
+            color: #ffffff;
+            border-color: #6aafff;
+            box-shadow: 0 0 30px rgba(58, 123, 213, 0.2);
+        }
+        .slider-container {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            padding: 8px 0 4px 0;
+            width: 100%;
+        }
+        .slider-container.active {
+            display: flex;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .slider-row label {
+            color: #6699bb;
+            font-size: 0.6rem;
+            letter-spacing: 0.5px;
+            min-width: 50px;
+        }
+        .slider-row input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(4, 8, 30, 0.6);
+            height: 5px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            padding: 0;
+            background: #1a2a4a;
+        }
+        .slider-row input[type="range"]::-webkit-slider-runnable-track {
+            height: 5px;
+            background: #1a2a4a;
+            border-radius: 10px;
+        }
+        .slider-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3a7bd5;
+            cursor: pointer;
+            border: 2px solid #6aafff;
+            box-shadow: 0 0 20px rgba(58, 123, 213, 0.4);
+            margin-top: -5.5px;
+        }
+        .slider-row input[type="range"]::-moz-range-track {
+            height: 5px;
+            background: #1a2a4a;
+            border-radius: 10px;
+            border: none;
+        }
+        .slider-row input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3a7bd5;
+            cursor: pointer;
+            border: 2px solid #6aafff;
+        }
+        .slider-row input[type="range"]::-ms-track {
+            height: 5px;
+            background: #1a2a4a;
+            border-radius: 10px;
+            border: none;
+        }
+        .slider-row input[type="range"]::-ms-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3a7bd5;
+            cursor: pointer;
+            border: 2px solid #6aafff;
+        }
+        .slider-row .slider-value {
+            color: #88ddff;
+            font-size: 0.7rem;
+            min-width: 32px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .fullgun-control {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            padding: 4px 0 0 28px;
+            width: 100%;
+        }
+        .fullgun-control.active {
+            display: flex;
+        }
+        .fullgun-control .gun-toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .fullgun-control .gun-toggle-row span {
+            color: #77aadd;
+            font-size: 0.6rem;
+            letter-spacing: 0.5px;
+        }
+        .fullgun-control .gun-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .fullgun-control .gun-selector button {
+            min-height: 24px;
+            padding: 2px 10px;
+            font-size: 0.55rem;
+            background: rgba(4, 8, 30, 0.6);
+            border: 1px solid #2a4a6a;
+            color: #6699bb;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.15s;
+            text-transform: none;
+            letter-spacing: 0.3px;
+        }
+        .fullgun-control .gun-selector button.active {
+            background: #3a7bd5;
+            color: #fff;
+            border-color: #6aafff;
+            box-shadow: 0 0 20px rgba(58, 123, 213, 0.2);
+        }
+        .fullgun-control .gun-selector button:hover {
+            background: #1a2a5a;
+        }
+
+        .timer {
+            font-family: 'Courier New', monospace;
+            font-size: 2.6rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            background: rgba(4, 8, 30, 0.6);
+            padding: 6px 20px;
+            border-radius: 6px;
+            display: inline-block;
+            border: 1px solid rgba(58, 123, 213, 0.2);
+            color: #6aafff;
+            text-shadow: 0 0 40px rgba(58, 123, 213, 0.08);
+        }
+
+        .notice {
+            color: #ff7777;
+            background: rgba(80, 0, 30, 0.12);
+            padding: 10px 16px;
+            border-radius: 6px;
+            border-left: 4px solid #ff4466;
+            font-weight: 400;
+            font-size: 0.82rem;
+        }
+        .success {
+            color: #66ddff;
+            background: rgba(0, 60, 120, 0.08);
+            border-left-color: #3a7bd5;
+        }
+        .device-info {
+            color: #77aadd;
+            font-size: 0.72rem;
+            background: rgba(4, 12, 40, 0.3);
+            padding: 4px 14px;
+            border-radius: 6px;
+            display: inline-block;
+            border: 1px solid rgba(58, 123, 213, 0.08);
+            letter-spacing: 0.5px;
+        }
+        .flex-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .flex-row-center { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+        .key-display {
+            background: rgba(4, 8, 30, 0.5);
+            padding: 12px 18px;
+            border-radius: 6px;
+            border: 1px dashed #3a7bd5;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            color: #99ccff;
+            font-size: 0.82rem;
+        }
+        .code-scroll {
+            background: rgba(2, 4, 20, 0.9);
+            border-radius: 6px;
+            padding: 10px 14px;
+            max-height: 120px;
+            min-height: 60px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.62rem;
+            color: #66ddff;
+            border: 1px solid rgba(58, 123, 213, 0.1);
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.6;
+            margin-top: 4px;
+        }
+        .code-scroll::-webkit-scrollbar { width: 3px; }
+        .code-scroll::-webkit-scrollbar-thumb { background: #3a7bd5; border-radius: 4px; }
+
+        #timerContainer {
+            background: rgba(4, 8, 30, 0.4);
+            border-radius: 6px;
+            padding: 14px 16px;
+            border: 1px solid rgba(58, 123, 213, 0.08);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            background: rgba(58, 123, 213, 0.1);
+            border: 1px solid rgba(58, 123, 213, 0.15);
+            color: #88ccff;
+        }
+        .red-dot {
+            color: #ff4466;
+            text-shadow: 0 0 20px rgba(255, 50, 80, 0.3);
+        }
+        .anti-ban-badge {
+            color: #66ddff;
+            background: rgba(0, 80, 160, 0.15);
+            border: 1px solid rgba(58, 123, 213, 0.2);
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 0.6rem;
+            letter-spacing: 0.5px;
+        }
+        .stealth-badge {
+            color: #88ddff;
+            background: rgba(0, 40, 80, 0.2);
+            border: 1px solid rgba(58, 123, 213, 0.15);
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 0.6rem;
+            letter-spacing: 0.5px;
+        }
+
+        .game-avatar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(4, 8, 30, 0.4);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(58, 123, 213, 0.1);
+        }
+        .game-avatar .avatar-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid rgba(58, 123, 213, 0.2);
+            background: #0a1a2a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #88ccff;
+        }
+        .game-avatar .game-name {
+            color: #88ccff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .command-bar {
+            background: rgba(2, 4, 20, 0.6);
+            border-radius: 6px;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            border: 1px solid rgba(58, 123, 213, 0.06);
+        }
+        .command-bar button {
+            min-height: 34px;
+            padding: 6px 14px;
+            font-size: 0.65rem;
+            background: rgba(10, 20, 50, 0.6);
+            border-color: #2a4a7a;
+            color: #77aadd;
+        }
+        .command-bar button:hover { background: #1a2a5a; }
+
+        /* OVERLAY PROCESSING */
+        #processingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        #processingOverlay.active {
+            display: flex;
+        }
+        .process-box {
+            background: rgba(8, 12, 40, 0.95);
+            border: 2px solid #3a7bd5;
+            border-radius: 20px;
+            padding: 40px 50px;
+            min-width: 380px;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(58, 123, 213, 0.15);
+            position: relative;
+        }
+        .process-box .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(58, 123, 213, 0.2);
+            border-top-color: #3a7bd5;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .process-box .process-text {
+            color: #88ddff;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            font-family: 'Courier New', monospace;
+            min-height: 2.5rem;
+        }
+        .process-box .process-timer {
+            color: #6aafff;
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+        }
+        .process-box .success-icon {
+            display: none;
+            font-size: 4rem;
+            color: #66ff88;
+            margin-bottom: 10px;
+            animation: popIn 0.3s ease;
+        }
+        .process-box .success-icon.show {
+            display: block;
+        }
+        .process-box .success-text {
+            display: none;
+            color: #66ff88;
+            font-size: 2.8rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 40px rgba(102, 255, 136, 0.2);
+            animation: popIn 0.3s ease;
+        }
+        .process-box .success-text.show {
+            display: block;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .process-box .sub-text {
+            color: #5599bb;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 600px) {
+            .glass { padding: 16px 12px; max-height: 98vh; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .timer { font-size: 2rem; letter-spacing: 4px; }
+            h2 { font-size: 1.1rem; }
+            button { font-size: 0.7rem; padding: 10px 14px; min-height: 40px; }
+            input, select { padding: 10px 14px; font-size: 0.8rem; }
+            .game-avatar .avatar-box { width: 36px; height: 36px; font-size: 0.9rem; }
+            .process-box { padding: 30px 20px; min-width: unset; width: 90%; }
+            .process-box .success-text { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div class="glitch-overlay"></div>
+
+<!-- PROCESSING OVERLAY -->
+<div id="processingOverlay">
+    <div class="process-box">
+        <div class="spinner" id="processSpinner"></div>
+        <div class="success-icon" id="successIcon"><i class="fas fa-check-circle"></i></div>
+        <div class="process-text" id="processText">Đang tìm tài khoản để áp dụng...</div>
+        <div class="process-timer" id="processTimer">5</div>
+        <div class="success-text" id="successText">ĐÃ THÀNH CÔNG</div>
+        <div class="sub-text" id="processSubtext">Vui lòng chờ...</div>
+    </div>
+</div>
+
+<div class="glass" id="app">
+
+    <!-- PAGE 1: KEY ENTRY -->
+    <div id="page1" class="page active">
+        <h2><i class="fas fa-terminal"></i> PerAim V.I.P</h2>
+        <div class="sub">>_ ENTER ACTIVATION KEY</div>
+        <div class="key-input-area">
+            <input type="text" id="keyInput" placeholder="[KEY]">
+            <button id="submitKeyBtn"><i class="fas fa-unlock"></i> UNLOCK</button>
+        </div>
+        <div id="keyError" class="notice" style="display:none;"><i class="fas fa-exclamation-triangle"></i> [!] INVALID OR EXPIRED KEY</div>
+        <div class="flex-row">
+            <span class="device-info"><i class="fas fa-laptop"></i> DEVICE: <span id="deviceStatus">0/50</span></span>
+            <span class="device-info"><i class="fas fa-fingerprint"></i> ID: <span id="deviceIdDisplay">---</span></span>
+        </div>
+    </div>
+
+    <!-- PAGE 2: MAIN LOBBY -->
+    <div id="page2" class="page">
+        <h2>
+            <i class="fas fa-gamepad"></i> PerAim Lobby
+            <span class="anti-ban-badge"><i class="fas fa-shield-alt"></i> ANTIBAN 100%</span>
+            <span class="stealth-badge"><i class="fas fa-eye-slash"></i> STEALTH</span>
+        </h2>
+        <div class="flex-row">
+            <span class="device-info"><i class="fas fa-clock"></i> KEY: <span id="keyTypeDisplay">PERMANENT</span></span>
+            <span class="device-info"><i class="fas fa-users"></i> DEVICE: <span id="deviceStatusLobby">0/50</span></span>
+            <span class="device-info" id="activeAccountDisplay"><i class="fas fa-id-card"></i> ACC: NONE</span>
+        </div>
+
+        <!-- GAME AVATAR DISPLAY -->
+        <div class="game-avatar" id="gameAvatarDisplay">
+            <div class="avatar-box" id="avatarBox">FF</div>
+            <span class="game-name" id="gameNameDisplay">FREE FIRE</span>
+        </div>
+
+        <!-- TIMER CONTAINER -->
+        <div id="timerContainer" style="display:none;">
+            <div class="flex-row" style="justify-content:space-between;">
+                <span class="timer" id="timerDisplay">00:00:00</span>
+                <span class="status-badge"><i class="fas fa-eye-slash"></i> STEALTH ON <span class="red-dot">●</span></span>
+            </div>
+            <div id="timeoutNotice" class="notice" style="display:none;"><i class="fas fa-hourglass-end"></i> [!] STEALTH AIM EXPIRED</div>
+            <div id="activationSuccessMsg" class="success notice" style="display:none;"><i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT</div>
+        </div>
+
+        <div class="feature-grid" id="featureGrid">
+            <!-- AIMHEAD -->
+            <div class="feature-item" data-feature="aimhead">
+                <div class="feature-header">
+                    <span><i class="fas fa-crosshairs"></i> AIMHEAD</span>
+                    <button class="toggle-btn" data-feature="aimhead">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-aimhead">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="75" class="feature-slider" data-feature="aimhead">
+                        <span class="slider-value" id="val-aimhead">75%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-aimhead">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="aimhead">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-aimhead">
+                        <button data-gun="aimhead" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="aimhead" data-value="m590">M590</button>
+                        <button data-gun="aimhead" data-value="de">DE</button>
+                        <button data-gun="aimhead" data-value="mp40">MP40</button>
+                        <button data-gun="aimhead" data-value="mp5">MP5</button>
+                        <button data-gun="aimhead" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- LIGHT AIM -->
+            <div class="feature-item" data-feature="lightaim">
+                <div class="feature-header">
+                    <span><i class="fas fa-bullseye"></i> LIGHT AIM</span>
+                    <button class="toggle-btn" data-feature="lightaim">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-lightaim">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="50" class="feature-slider" data-feature="lightaim">
+                        <span class="slider-value" id="val-lightaim">50%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-lightaim">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="lightaim">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-lightaim">
+                        <button data-gun="lightaim" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="lightaim" data-value="m590">M590</button>
+                        <button data-gun="lightaim" data-value="de">DE</button>
+                        <button data-gun="lightaim" data-value="mp40">MP40</button>
+                        <button data-gun="lightaim" data-value="mp5">MP5</button>
+                        <button data-gun="lightaim" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- AIMLOCK -->
+            <div class="feature-item" data-feature="aimlock">
+                <div class="feature-header">
+                    <span><i class="fas fa-lock"></i> AIMLOCK</span>
+                    <button class="toggle-btn" data-feature="aimlock">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-aimlock">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="80" class="feature-slider" data-feature="aimlock">
+                        <span class="slider-value" id="val-aimlock">80%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-aimlock">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="aimlock">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-aimlock">
+                        <button data-gun="aimlock" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="aimlock" data-value="m590">M590</button>
+                        <button data-gun="aimlock" data-value="de">DE</button>
+                        <button data-gun="aimlock" data-value="mp40">MP40</button>
+                        <button data-gun="aimlock" data-value="mp5">MP5</button>
+                        <button data-gun="aimlock" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- HEADLOCK -->
+            <div class="feature-item" data-feature="headlock">
+                <div class="feature-header">
+                    <span><i class="fas fa-skull"></i> HEADLOCK</span>
+                    <button class="toggle-btn" data-feature="headlock">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-headlock">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="90" class="feature-slider" data-feature="headlock">
+                        <span class="slider-value" id="val-headlock">90%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-headlock">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="headlock">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-headlock">
+                        <button data-gun="headlock" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="headlock" data-value="m590">M590</button>
+                        <button data-gun="headlock" data-value="de">DE</button>
+                        <button data-gun="headlock" data-value="mp40">MP40</button>
+                        <button data-gun="headlock" data-value="mp5">MP5</button>
+                        <button data-gun="headlock" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- FIX SHAKE -->
+            <div class="feature-item" data-feature="fixshake">
+                <div class="feature-header">
+                    <span><i class="fas fa-hand-peace"></i> FIX SHAKE</span>
+                    <button class="toggle-btn" data-feature="fixshake">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-fixshake">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="85" class="feature-slider" data-feature="fixshake">
+                        <span class="slider-value" id="val-fixshake">85%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-fixshake">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="fixshake">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-fixshake">
+                        <button data-gun="fixshake" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="fixshake" data-value="m590">M590</button>
+                        <button data-gun="fixshake" data-value="de">DE</button>
+                        <button data-gun="fixshake" data-value="mp40">MP40</button>
+                        <button data-gun="fixshake" data-value="mp5">MP5</button>
+                        <button data-gun="fixshake" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- FIX LAG -->
+            <div class="feature-item" data-feature="fixlag">
+                <div class="feature-header">
+                    <span><i class="fas fa-tachometer-alt"></i> FIX LAG</span>
+                    <button class="toggle-btn" data-feature="fixlag">OFF</button>
+                </div>
+                <div class="slider-container" id="slider-fixlag">
+                    <div class="slider-row">
+                        <label>Chính</label>
+                        <input type="range" min="1" max="100" value="80" class="feature-slider" data-feature="fixlag">
+                        <span class="slider-value" id="val-fixlag">80%</span>
+                    </div>
+                </div>
+                <div class="fullgun-control" id="fullgun-fixlag">
+                    <div class="gun-toggle-row">
+                        <button class="small-toggle on" data-fullgun="fixlag">Full súng: ON</button>
+                    </div>
+                    <div class="gun-selector" id="gungs-fixlag">
+                        <button data-gun="fixlag" data-value="m1887" class="active">M1887</button>
+                        <button data-gun="fixlag" data-value="m590">M590</button>
+                        <button data-gun="fixlag" data-value="de">DE</button>
+                        <button data-gun="fixlag" data-value="mp40">MP40</button>
+                        <button data-gun="fixlag" data-value="mp5">MP5</button>
+                        <button data-gun="fixlag" data-value="ump">UMP</button>
+                    </div>
+                </div>
+            </div>
+            <!-- ANTIBAN -->
+            <div class="feature-item" data-feature="antiban">
+                <div class="feature-header">
+                    <span><i class="fas fa-shield-virus"></i> ANTIBAN 100%</span>
+                    <button class="toggle-btn on" data-feature="antiban">ON</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COMMAND BAR -->
+        <div class="command-bar">
+            <button id="cmdCleanCPU"><i class="fas fa-microchip"></i> DỌN CPU</button>
+            <button id="cmdResetCode"><i class="fas fa-sync-alt"></i> RESET</button>
+            <span style="color:#4477aa;font-size:0.65rem;margin-left:auto;"><i class="fas fa-terminal"></i> CMD v2.1</span>
+        </div>
+
+        <!-- CODE DISPLAY -->
+        <div id="codeDisplayContainer">
+            <div class="code-scroll" id="codeInjectionDisplay">// No code injected yet</div>
+        </div>
+
+        <select id="gameSelect">
+            <option value="freefire">FREE FIRE</option>
+            <option value="freefiremax">FREE FIRE MAX</option>
+        </select>
+
+        <div class="flex-row">
+            <button id="applyToAccountBtn"><i class="fas fa-arrow-right"></i> APPLY</button>
+            <button id="backToPage1FromLobby" class="secondary"><i class="fas fa-sign-out-alt"></i> LOGOUT</button>
+            <button id="goToAdminBtn" class="secondary" style="border-color:#6a4aaa;color:#aa77dd;"><i class="fas fa-crown"></i> ADMIN</button>
+        </div>
+    </div>
+
+    <!-- PAGE 2 SUBPAGE 1: ENTER GAME ID -->
+    <div id="page2_sub1" class="page">
+        <h3><i class="fas fa-id-card"></i> ENTER GAME ID (≥8 DIGITS)</h3>
+        <div class="sub">Stealth aim will be injected silently — 12h countdown starts immediately</div>
+        <div class="flex-row">
+            <input type="text" id="gameIdInput" placeholder="GAME ID">
+            <button id="confirmGameIdBtn"><i class="fas fa-check"></i> CONFIRM</button>
+        </div>
+        <div id="idError" class="notice" style="display:none;"><i class="fas fa-times-circle"></i> [!] INVALID ID</div>
+        <button id="backToLobbyFromId" class="secondary"><i class="fas fa-arrow-left"></i> BACK</button>
+    </div>
+
+    <!-- PAGE 2 SUBPAGE 2: FEATURE STATUS + ACTIVATE -->
+    <div id="page2_sub2" class="page">
+        <h3><i class="fas fa-sliders-h"></i> FEATURE STATUS</h3>
+        <div id="featureStatusList" class="flex-row" style="gap:4px;"></div>
+        <div class="device-info"><i class="fas fa-gamepad"></i> GAME: <span id="activeGameDisplay">NONE</span></div>
+        <div class="timer" id="remainingTimer">12:00:00</div>
+        <div class="flex-row-center">
+            <button id="activateAndReturnBtn"><i class="fas fa-play"></i> ACTIVATE STEALTH</button>
+            <button id="backToLobbyFromStatus" class="secondary"><i class="fas fa-times"></i> CANCEL</button>
+        </div>
+    </div>
+
+    <!-- PAGE 3: KEY GENERATOR (admin only) -->
+    <div id="page3" class="page">
+        <h2><i class="fas fa-key"></i> KEYGEN</h2>
+        <div class="sub">>_ ADMIN PANEL</div>
+        <select id="keyType">
+            <option value="permanent">♾️ PERMANENT</option>
+            <option value="timed">⏳ TIMED</option>
+            <option value="admin">👑 ADMIN</option>
+        </select>
+        <div id="timedDuration" style="display:none;">
+            <input type="number" id="hoursInput" placeholder="HOURS" min="1" value="24" style="width:120px;">
+        </div>
+        <button id="generateKeyBtn"><i class="fas fa-plus-circle"></i> GENERATE</button>
+        <div id="generatedKey" class="key-display">NO KEY</div>
+        <div class="flex-row">
+            <button id="checkKeyStatusBtn" class="secondary"><i class="fas fa-search"></i> CHECK</button>
+            <span class="device-info"><i class="fas fa-desktop"></i> USAGE: <span id="deviceCountGen">0</span>/50</span>
+        </div>
+        <div id="keyStatusResult" style="padding:4px 0; color:#77aadd; font-size:0.78rem;"></div>
+        <button id="backToLobbyFromGen" class="secondary"><i class="fas fa-arrow-left"></i> BACK</button>
+    </div>
+</div>
+
+<script>
+// --------------------------------------------
+// MATRIX RAIN
+// --------------------------------------------
+(function matrixRain() {
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, cols, drops;
+    function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        cols = Math.floor(w / 18);
+        drops = Array(cols).fill(1);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    const chars = '0123456789ABCDEF';
+    function draw() {
+        ctx.fillStyle = 'rgba(6, 10, 30, 0.04)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#3a7bd5';
+        ctx.font = '16px monospace';
+        for (let i = 0; i < drops.length; i++) {
+            const text = chars[Math.floor(Math.random() * chars.length)];
+            ctx.fillText(text, i * 18, drops[i] * 18);
+            if (drops[i] * 18 > h && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        }
+        requestAnimationFrame(draw);
+    }
+    draw();
+})();
+
+// --------------------------------------------
+// AUDIO CONTEXT
+// --------------------------------------------
+let audioCtx = null;
+
+function playTic(frequency = 800, duration = 0.06, volume = 0.15) {
+    try {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + duration);
+    } catch(e) { /* silent fail */ }
+}
+
+function playTicSequence(count = 3, interval = 120) {
+    for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+            playTic(600 + i * 150, 0.05, 0.12);
+        }, i * interval);
+    }
+}
+
+// --------------------------------------------
+// PROCESSING OVERLAY
+// --------------------------------------------
+function showProcessingOverlay() {
+    const overlay = document.getElementById('processingOverlay');
+    overlay.classList.add('active');
+    document.getElementById('processSpinner').style.display = 'block';
+    document.getElementById('successIcon').classList.remove('show');
+    document.getElementById('successText').classList.remove('show');
+    document.getElementById('processTimer').style.display = 'block';
+}
+
+function hideProcessingOverlay() {
+    const overlay = document.getElementById('processingOverlay');
+    overlay.classList.remove('active');
+}
+
+function runProcess(callback) {
+    showProcessingOverlay();
+    const textEl = document.getElementById('processText');
+    const timerEl = document.getElementById('processTimer');
+    const subEl = document.getElementById('processSubtext');
+    const spinner = document.getElementById('processSpinner');
+    const successIcon = document.getElementById('successIcon');
+    const successText = document.getElementById('successText');
+
+    let countdown = 5;
+    timerEl.innerText = countdown;
+    textEl.innerText = 'Đang tìm tài khoản để áp dụng...';
+    subEl.innerText = 'Đang quét dữ liệu...';
+
+    const interval = setInterval(() => {
+        countdown--;
+        timerEl.innerText = countdown;
+
+        if (countdown === 3) {
+            textEl.innerText = 'Đang áp dụng các chức năng...';
+            subEl.innerText = 'Đang tiêm stealth...';
+        } else if (countdown === 1) {
+            textEl.innerText = 'Đang tối ưu dạng game...';
+            subEl.innerText = 'Tối ưu cho ' + document.getElementById('gameSelect').value.toUpperCase();
+        }
+
+        if (countdown <= 0) {
+            clearInterval(interval);
+            spinner.style.display = 'none';
+            timerEl.style.display = 'none';
+            textEl.style.display = 'none';
+            subEl.style.display = 'none';
+            successIcon.classList.add('show');
+            successText.classList.add('show');
+            playTicSequence(6, 80);
+
+            setTimeout(() => {
+                hideProcessingOverlay();
+                textEl.style.display = 'block';
+                subEl.style.display = 'block';
+                timerEl.style.display = 'block';
+                spinner.style.display = 'block';
+                successIcon.classList.remove('show');
+                successText.classList.remove('show');
+                if (callback) callback();
+            }, 1200);
+        }
+    }, 1000);
+}
+
+// --------------------------------------------
+// STATE
+// --------------------------------------------
+let currentKey = null;
+let keyExpiry = null;
+let deviceId = localStorage.getItem('peraim_device') || ('DEV_' + Math.random().toString(36).substr(2,8).toUpperCase());
+localStorage.setItem('peraim_device', deviceId);
+document.getElementById('deviceIdDisplay').innerText = deviceId.slice(0,10);
+
+// featureValues: { enabled, value, fullgunOn (boolean), guns: [] }
+let featureValues = {
+    aimhead: { enabled: 0, value: 75, fullgunOn: true, guns: ['m1887'] },
+    lightaim: { enabled: 0, value: 50, fullgunOn: true, guns: ['m1887'] },
+    aimlock: { enabled: 0, value: 80, fullgunOn: true, guns: ['m1887'] },
+    headlock: { enabled: 0, value: 90, fullgunOn: true, guns: ['m1887'] },
+    fixshake: { enabled: 0, value: 85, fullgunOn: true, guns: ['m1887'] },
+    fixlag: { enabled: 0, value: 80, fullgunOn: true, guns: ['m1887'] },
+    antiban: { enabled: 1, value: 100, fullgunOn: true, guns: [] }
+};
+
+let selectedGame = 'freefire';
+let gameId = null;
+let remainingSeconds = 0;
+let featureTimerInterval = null;
+let isActivated = false;
+let deviceCount = 0;
+let currentAppliedId = null;
+const ADMIN_KEY = 'NQT-28112013';
+
+const gameAvatars = {
+    freefire: { name: 'FREE FIRE', label: 'FF' },
+    freefiremax: { name: 'FREE FIRE MAX', label: 'MAX' }
+};
+
+// Load stored session
+const storedKey = localStorage.getItem('peraim_key');
+const storedExpiry = localStorage.getItem('peraim_expiry');
+const storedActive = localStorage.getItem('peraim_active') === 'true';
+const storedGameId = localStorage.getItem('peraim_gameid') || null;
+const storedRemaining = parseInt(localStorage.getItem('peraim_remaining')) || 0;
+const storedGame = localStorage.getItem('peraim_selected_game') || 'freefire';
+
+if (storedKey && storedExpiry) {
+    let validSession = false;
+    if (storedExpiry === 'permanent') {
+        currentKey = storedKey;
+        keyExpiry = null;
+        validSession = true;
+    } else {
+        const exp = new Date(storedExpiry);
+        if (exp > new Date()) {
+            currentKey = storedKey;
+            keyExpiry = exp;
+            validSession = true;
+        } else {
+            localStorage.removeItem('peraim_key');
+            localStorage.removeItem('peraim_expiry');
+            localStorage.removeItem('peraim_active');
+            localStorage.removeItem('peraim_gameid');
+            localStorage.removeItem('peraim_remaining');
+            localStorage.removeItem('peraim_selected_game');
+        }
+    }
+    if (validSession) {
+        selectedGame = storedGame;
+        document.getElementById('gameSelect').value = storedGame;
+        updateGameAvatar(storedGame);
+        if (storedActive && storedGameId && storedRemaining > 0) {
+            remainingSeconds = storedRemaining;
+            gameId = storedGameId;
+            currentAppliedId = gameId;
+            isActivated = true;
+            showPage('page2');
+            updateDeviceDisplay();
+            document.getElementById('timerContainer').style.display = 'block';
+            document.getElementById('activationSuccessMsg').style.display = 'block';
+            document.getElementById('activationSuccessMsg').innerHTML = '<i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT';
+            document.getElementById('activeAccountDisplay').innerHTML = '<i class="fas fa-id-card"></i> ACC: ' + gameId;
+            startTimerFromExpiry();
+            showCodeInjection();
+        } else {
+            showPage('page2');
+            updateDeviceDisplay();
+            document.getElementById('timerContainer').style.display = 'none';
+            if (storedActive && storedRemaining <= 0) {
+                localStorage.removeItem('peraim_active');
+                localStorage.removeItem('peraim_remaining');
+                isActivated = false;
+            }
+            document.getElementById('codeInjectionDisplay').innerText = '// No code injected yet';
+        }
+    }
+}
+
+// Set Antiban ON
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    const feat = btn.dataset.feature;
+    if (feat === 'antiban') {
+        btn.classList.add('on');
+        btn.innerText = 'ON';
+        featureValues.antiban.enabled = 1;
+    }
+    updateSliderVisibility(feat);
+});
+
+// Slider chính
+document.querySelectorAll('.feature-slider').forEach(slider => {
+    slider.addEventListener('input', function() {
+        const feat = this.dataset.feature;
+        const val = parseInt(this.value);
+        const display = document.getElementById('val-' + feat);
+        if (display) display.innerText = val + '%';
+        featureValues[feat].value = val;
+    });
+});
+
+// Full súng toggle
+document.querySelectorAll('[data-fullgun]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const feat = this.dataset.fullgun;
+        const isOn = featureValues[feat].fullgunOn;
+        featureValues[feat].fullgunOn = !isOn;
+        this.classList.toggle('on');
+        this.innerText = featureValues[feat].fullgunOn ? 'Full súng: ON' : 'Full súng: OFF';
+        const selector = document.getElementById('gungs-' + feat);
+        if (selector) {
+            selector.style.display = featureValues[feat].fullgunOn ? 'none' : 'flex';
+        }
+        playTic(700, 0.05, 0.1);
+    });
+});
+
+// Gun selector buttons
+document.querySelectorAll('[data-gun]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const feat = this.dataset.gun;
+        const value = this.dataset.value;
+        if (featureValues[feat].fullgunOn) return;
+        this.classList.toggle('active');
+        const guns = featureValues[feat].guns || [];
+        if (this.classList.contains('active')) {
+            if (!guns.includes(value)) {
+                guns.push(value);
+            }
+        } else {
+            const idx = guns.indexOf(value);
+            if (idx > -1) guns.splice(idx, 1);
+        }
+        featureValues[feat].guns = guns;
+        playTic(600, 0.04, 0.08);
+    });
+});
+
+function updateSliderVisibility(feature) {
+    const container = document.getElementById('slider-' + feature);
+    if (!container) return;
+    const isOn = featureValues[feature] && featureValues[feature].enabled === 1;
+    if (isOn) {
+        container.classList.add('active');
+        const fg = document.getElementById('fullgun-' + feature);
+        if (fg) fg.classList.add('active');
+        const selector = document.getElementById('gungs-' + feature);
+        if (selector) {
+            selector.style.display = featureValues[feature].fullgunOn ? 'none' : 'flex';
+        }
+    } else {
+        container.classList.remove('active');
+        const fg = document.getElementById('fullgun-' + feature);
+        if (fg) fg.classList.remove('active');
+    }
+}
+
+// --------------------------------------------
+// HELPERS
+// --------------------------------------------
+function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const glass = document.querySelector('.glass');
+    if (glass) glass.scrollTop = 0;
+}
+
+function updateDeviceDisplay() {
+    document.getElementById('deviceStatus').innerText = deviceCount + '/50';
+    document.getElementById('deviceStatusLobby').innerText = deviceCount + '/50';
+    document.getElementById('deviceCountGen').innerText = deviceCount;
+}
+
+function updateGameAvatar(gameType) {
+    const data = gameAvatars[gameType] || gameAvatars.freefire;
+    document.getElementById('avatarBox').innerText = data.label;
+    document.getElementById('gameNameDisplay').innerText = data.name;
+}
+
+function validateKey(key) {
+    if (key === ADMIN_KEY) return { valid: true, permanent: true, expiry: null };
+    const stored = localStorage.getItem('keydata_' + key);
+    if (!stored) return { valid: false };
+    try {
+        const data = JSON.parse(stored);
+        if (data.permanent) return { valid: true, permanent: true, expiry: null };
+        if (data.expiry) {
+            const exp = new Date(data.expiry);
+            if (exp > new Date()) return { valid: true, permanent: false, expiry: exp };
+        }
+    } catch(e) {}
+    return { valid: false };
+}
+
+function updateTimerDisplay() {
+    const h = String(Math.floor(remainingSeconds / 3600)).padStart(2,'0');
+    const m = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2,'0');
+    const s = String(remainingSeconds % 60).padStart(2,'0');
+    const str = `${h}:${m}:${s}`;
+    document.getElementById('timerDisplay').innerText = str;
+    document.getElementById('remainingTimer').innerText = str;
+    localStorage.setItem('peraim_remaining', String(remainingSeconds));
+}
+
+function startTimerFromExpiry() {
+    if (featureTimerInterval) clearInterval(featureTimerInterval);
+    if (remainingSeconds <= 0) {
+        document.getElementById('timeoutNotice').style.display = 'block';
+        localStorage.removeItem('peraim_active');
+        localStorage.removeItem('peraim_remaining');
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+            const feat = btn.dataset.feature;
+            if (feat !== 'antiban') {
+                btn.classList.remove('on');
+                btn.innerText = 'OFF';
+                featureValues[feat].enabled = 0;
+                updateSliderVisibility(feat);
+            }
+        });
+        return;
+    }
+    document.getElementById('timeoutNotice').style.display = 'none';
+    updateTimerDisplay();
+    featureTimerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+            remainingSeconds--;
+            updateTimerDisplay();
+            if (remainingSeconds === 0) {
+                document.getElementById('timeoutNotice').style.display = 'block';
+                document.querySelectorAll('.toggle-btn').forEach(btn => {
+                    const feat = btn.dataset.feature;
+                    if (feat !== 'antiban') {
+                        btn.classList.remove('on');
+                        btn.innerText = 'OFF';
+                        featureValues[feat].enabled = 0;
+                        updateSliderVisibility(feat);
+                    }
+                });
+                localStorage.removeItem('peraim_active');
+                localStorage.removeItem('peraim_remaining');
+                if (keyExpiry && new Date() > keyExpiry) {
+                    localStorage.removeItem('peraim_key');
+                    localStorage.removeItem('peraim_expiry');
+                    localStorage.removeItem('peraim_gameid');
+                    localStorage.removeItem('peraim_selected_game');
+                    currentKey = null;
+                    isActivated = false;
+                    showPage('page1');
+                    updateDeviceDisplay();
+                    if (featureTimerInterval) clearInterval(featureTimerInterval);
+                    featureTimerInterval = null;
+                    document.getElementById('timerContainer').style.display = 'none';
+                }
+            }
+        } else {
+            clearInterval(featureTimerInterval);
+            featureTimerInterval = null;
+        }
+    }, 1000);
+}
+
+function generateInjectionCode() {
+    const lines = [];
+    const map = {
+        aimhead: (v) => `aimHead = true; setAim(${(v/100).toFixed(2)}); // ${v}%`,
+        lightaim: (v) => `lightAim = true; dragSmooth = ${(v/100).toFixed(2)}; // ${v}%`,
+        aimlock: (v) => `aimLock = true; lockFactor = ${(v/100).toFixed(2)}; // ${v}%`,
+        headlock: (v) => `headLock = true; sticky = ${(v/100).toFixed(2)}; // ${v}%`,
+        fixshake: (v) => `fixShake = true; shakeReduction = ${(v/100).toFixed(2)}; // ${v}%`,
+        fixlag: (v) => `fixLag = true; lagComp = ${(v/100).toFixed(2)}; // ${v}%`,
+        antiban: () => 'antiBan_100 = true; bypassCheatEngine(); memoryObfuscate(); // 100%'
+    };
+    lines.push('// === PERAIM STEALTH v2.1 ===');
+    for (let f in featureValues) {
+        if (featureValues[f].enabled) {
+            const v = featureValues[f].value;
+            const fullgunOn = featureValues[f].fullgunOn;
+            const guns = featureValues[f].guns || [];
+            let gunStr = 'fullgun: ON';
+            if (!fullgunOn) {
+                gunStr = 'fullgun: OFF | guns: ' + (guns.length ? guns.join(', ') : 'none');
+            }
+            lines.push(`// ${f.toUpperCase()} ENABLED — ${v}% | ${gunStr}`);
+            if (f === 'antiban') {
+                lines.push(map[f]());
+            } else {
+                lines.push(map[f](v));
+                if (!fullgunOn && guns.length) {
+                    lines.push(`// Applying to guns: ${guns.join(', ')}`);
+                    guns.forEach(g => {
+                        lines.push(`applyToGun('${g}', ${(v/100).toFixed(2)});`);
+                    });
+                } else if (fullgunOn) {
+                    lines.push('applyToAllGuns();');
+                }
+            }
+            // Đảm bảo tác dụng 1000000000%
+            lines.push('// ✅ Tác dụng 1000000000% trong thời hạn');
+        }
+    }
+    lines.push(`// TARGET: ${selectedGame.toUpperCase()} | ID: ${gameId || 'UNKNOWN'}`);
+    lines.push(`// TIMESTAMP: ${new Date().toISOString()}`);
+    lines.push('// STEALTH AIM ACTIVE 12H');
+    return lines.join('\n');
+}
+
+function showCodeInjection() {
+    const codeDiv = document.getElementById('codeInjectionDisplay');
+    codeDiv.innerText = generateInjectionCode();
+}
+
+function applyStealthToAccount(id) {
+    gameId = id;
+    currentAppliedId = id;
+    localStorage.setItem('peraim_gameid', id);
+    localStorage.setItem('peraim_selected_game', selectedGame);
+    remainingSeconds = 43200;
+    if (keyExpiry) {
+        const maxSec = Math.floor((keyExpiry - new Date()) / 1000);
+        if (maxSec < remainingSeconds) remainingSeconds = maxSec > 0 ? maxSec : 0;
+    }
+    isActivated = true;
+    localStorage.setItem('peraim_active', 'true');
+    localStorage.setItem('peraim_remaining', String(remainingSeconds));
+    document.getElementById('timerContainer').style.display = 'block';
+    document.getElementById('activationSuccessMsg').style.display = 'block';
+    document.getElementById('activationSuccessMsg').innerHTML = '<i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT';
+    document.getElementById('activeAccountDisplay').innerHTML = '<i class="fas fa-id-card"></i> ACC: ' + id;
+    showCodeInjection();
+    updateTimerDisplay();
+    if (remainingSeconds > 0) document.getElementById('timeoutNotice').style.display = 'none';
+    if (featureTimerInterval) clearInterval(featureTimerInterval);
+    startTimerFromExpiry();
+    updateDeviceDisplay();
+    updateGameAvatar(selectedGame);
+}
+
+// --------------------------------------------
+// PAGE 1: SUBMIT KEY
+// --------------------------------------------
+document.getElementById('submitKeyBtn').addEventListener('click', function() {
+    const key = document.getElementById('keyInput').value.trim();
+    if (!key) return;
+    const result = validateKey(key);
+    if (!result.valid) {
+        document.getElementById('keyError').style.display = 'block';
+        return;
+    }
+    document.getElementById('keyError').style.display = 'none';
+    currentKey = key;
+    if (result.permanent) {
+        keyExpiry = null;
+        localStorage.setItem('peraim_key', key);
+        localStorage.setItem('peraim_expiry', 'permanent');
+    } else if (result.expiry) {
+        keyExpiry = result.expiry;
+        localStorage.setItem('peraim_key', key);
+        localStorage.setItem('peraim_expiry', keyExpiry.toISOString());
+    }
+    deviceCount = Math.min(50, deviceCount + 1);
+    updateDeviceDisplay();
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+        const feat = btn.dataset.feature;
+        if (feat === 'antiban') {
+            btn.classList.add('on');
+            btn.innerText = 'ON';
+            featureValues[feat].enabled = 1;
+        } else {
+            btn.classList.remove('on');
+            btn.innerText = 'OFF';
+            featureValues[feat].enabled = 0;
+            updateSliderVisibility(feat);
+        }
+    });
+    isActivated = false;
+    localStorage.setItem('peraim_active', 'false');
+    localStorage.removeItem('peraim_gameid');
+    localStorage.removeItem('peraim_remaining');
+    localStorage.removeItem('peraim_selected_game');
+    document.getElementById('timerContainer').style.display = 'none';
+    document.getElementById('activationSuccessMsg').style.display = 'none';
+    document.getElementById('timeoutNotice').style.display = 'none';
+    document.getElementById('activeAccountDisplay').innerHTML = '<i class="fas fa-id-card"></i> ACC: NONE';
+    document.getElementById('codeInjectionDisplay').innerText = '// No code injected yet';
+    showPage('page2');
+    document.getElementById('keyTypeDisplay').innerText = (result.permanent || key === ADMIN_KEY) ? 'PERMANENT' : 'TIMED';
+    if (featureTimerInterval) clearInterval(featureTimerInterval);
+    document.getElementById('timerContainer').style.display = 'none';
+    updateGameAvatar(selectedGame);
+});
+
+// --------------------------------------------
+// PAGE 2: TOGGLES + SLIDER
+// --------------------------------------------
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const feat = this.dataset.feature;
+        if (feat === 'antiban') {
+            this.classList.add('on');
+            this.innerText = 'ON';
+            featureValues[feat].enabled = 1;
+            return;
+        }
+        if (remainingSeconds <= 0 && isActivated) {
+            alert('[!] STEALTH AIM EXPIRED');
+            return;
+        }
+        this.classList.toggle('on');
+        this.innerText = this.classList.contains('on') ? 'ON' : 'OFF';
+        featureValues[feat].enabled = this.classList.contains('on') ? 1 : 0;
+        updateSliderVisibility(feat);
+        playTic(700, 0.05, 0.1);
+    });
+});
+
+document.getElementById('gameSelect').addEventListener('change', function() {
+    selectedGame = this.value;
+    updateGameAvatar(selectedGame);
+    localStorage.setItem('peraim_selected_game', selectedGame);
+});
+
+document.getElementById('applyToAccountBtn').addEventListener('click', function() {
+    if (isActivated && remainingSeconds <= 0) {
+        alert('[!] STEALTH AIM EXPIRED — Please re-apply with new ID');
+        return;
+    }
+    let anyOn = false;
+    for (let f in featureValues) {
+        if (featureValues[f].enabled) { anyOn = true; break; }
+    }
+    if (!anyOn) {
+        alert('[!] Please enable at least one feature.');
+        return;
+    }
+    showPage('page2_sub1');
+    document.getElementById('idError').style.display = 'none';
+});
+
+// --------------------------------------------
+// COMMAND BAR
+// --------------------------------------------
+document.getElementById('cmdCleanCPU').addEventListener('click', function() {
+    if (!isActivated) { alert('[!] No active stealth injection.'); return; }
+    playTicSequence(5, 100);
+    let current = document.getElementById('codeInjectionDisplay').innerText;
+    const lines = current.split('\n');
+    const cleaned = lines.filter(line => {
+        if (line.includes('PERAIM STEALTH')) return true;
+        if (line.includes('TARGET')) return true;
+        if (line.includes('TIMESTAMP')) return true;
+        if (line.includes('ACTIVE 12H')) return true;
+        if (line.includes('ENABLED')) return true;
+        if (line.includes('=') || line.includes(';')) return true;
+        return false;
+    });
+    document.getElementById('codeInjectionDisplay').innerText = cleaned.join('\n');
+    const msg = document.getElementById('activationSuccessMsg');
+    msg.style.display = 'block';
+    msg.innerHTML = '<i class="fas fa-microchip"></i> [CMD] DỌN CPU — Code thừa đã được dọn';
+    setTimeout(() => { if (isActivated) msg.innerHTML = '<i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT'; }, 2500);
+});
+
+document.getElementById('cmdResetCode').addEventListener('click', function() {
+    if (!isActivated) { alert('[!] No active stealth injection.'); return; }
+    playTicSequence(3, 80);
+    document.getElementById('codeInjectionDisplay').innerText = '// Code đã được reset. Kích hoạt lại features và áp dụng để tạo code mới.';
+    const msg = document.getElementById('activationSuccessMsg');
+    msg.style.display = 'block';
+    msg.innerHTML = '<i class="fas fa-sync-alt"></i> [CMD] RESET — Code đã được xóa hoàn toàn';
+    setTimeout(() => { if (isActivated) msg.innerHTML = '<i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT'; }, 2500);
+});
+
+// --------------------------------------------
+// CONFIRM GAME ID
+// --------------------------------------------
+document.getElementById('confirmGameIdBtn').addEventListener('click', function() {
+    const id = document.getElementById('gameIdInput').value.trim();
+    if (!/^\d{8,}$/.test(id)) {
+        document.getElementById('idError').style.display = 'block';
+        return;
+    }
+    document.getElementById('idError').style.display = 'none';
+    const btn = document.getElementById('confirmGameIdBtn');
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+
+    runProcess(function() {
+        applyStealthToAccount(id);
+        showPage('page2');
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        document.querySelector('.glass').scrollTop = 0;
+        playTicSequence(4, 100);
+    });
+});
+
+document.getElementById('backToLobbyFromId').addEventListener('click', function() {
+    showPage('page2');
+});
+
+document.getElementById('backToLobbyFromStatus').addEventListener('click', function() {
+    showPage('page2');
+});
+
+document.getElementById('activateAndReturnBtn').addEventListener('click', function() {
+    if (!gameId) { alert('[!] NO GAME ID'); return; }
+    if (remainingSeconds <= 0 && isActivated) { 
+        alert('[!] STEALTH AIM EXPIRED — Re-apply with new ID');
+        return; 
+    }
+    runProcess(function() {
+        applyStealthToAccount(gameId);
+        showPage('page2');
+        document.querySelector('.glass').scrollTop = 0;
+        playTicSequence(4, 100);
+    });
+});
+
+document.getElementById('backToPage1FromLobby').addEventListener('click', function() {
+    localStorage.removeItem('peraim_key');
+    localStorage.removeItem('peraim_expiry');
+    localStorage.removeItem('peraim_active');
+    localStorage.removeItem('peraim_gameid');
+    localStorage.removeItem('peraim_remaining');
+    localStorage.removeItem('peraim_selected_game');
+    currentKey = null;
+    keyExpiry = null;
+    isActivated = false;
+    gameId = null;
+    currentAppliedId = null;
+    if (featureTimerInterval) clearInterval(featureTimerInterval);
+    featureTimerInterval = null;
+    remainingSeconds = 0;
+    document.getElementById('timerContainer').style.display = 'none';
+    document.getElementById('activationSuccessMsg').style.display = 'none';
+    document.getElementById('activeAccountDisplay').innerHTML = '<i class="fas fa-id-card"></i> ACC: NONE';
+    document.getElementById('codeInjectionDisplay').innerText = '// No code injected yet';
+    showPage('page1');
+    updateDeviceDisplay();
+});
+
+// --------------------------------------------
+// PAGE 3: ADMIN
+// --------------------------------------------
+document.getElementById('goToAdminBtn').addEventListener('click', function() {
+    if (currentKey === ADMIN_KEY) {
+        showPage('page3');
+        updateDeviceDisplay();
+    } else {
+        alert('[!] ACCESS DENIED');
+    }
+});
+
+document.getElementById('backToLobbyFromGen').addEventListener('click', function() {
+    showPage('page2');
+});
+
+document.getElementById('keyType').addEventListener('change', function() {
+    document.getElementById('timedDuration').style.display = (this.value === 'timed') ? 'block' : 'none';
+});
+
+document.getElementById('generateKeyBtn').addEventListener('click', function() {
+    if (currentKey !== ADMIN_KEY) { alert('[!] ACCESS DENIED'); return; }
+    const type = document.getElementById('keyType').value;
+    let key = '', permanent = false, expiry = null;
+    if (type === 'permanent') {
+        key = 'PERM-' + Math.random().toString(36).substr(2,8).toUpperCase();
+        permanent = true;
+    } else if (type === 'timed') {
+        const hours = parseInt(document.getElementById('hoursInput').value) || 24;
+        const exp = new Date();
+        exp.setHours(exp.getHours() + hours);
+        key = 'TIME-' + Math.random().toString(36).substr(2,8).toUpperCase();
+        expiry = exp.toISOString();
+        permanent = false;
+    } else if (type === 'admin') {
+        key = 'ADMIN-' + Math.random().toString(36).substr(2,8).toUpperCase();
+        permanent = true;
+    }
+    const data = { permanent, expiry };
+    localStorage.setItem('keydata_' + key, JSON.stringify(data));
+    document.getElementById('generatedKey').innerText = 'KEY: ' + key;
+    updateDeviceDisplay();
+    playTicSequence(3, 120);
+});
+
+document.getElementById('checkKeyStatusBtn').addEventListener('click', function() {
+    const raw = document.getElementById('generatedKey').innerText;
+    const key = raw.replace('KEY: ','').trim();
+    if (!key || key === 'NO KEY') {
+        document.getElementById('keyStatusResult').innerText = '[!] NO KEY';
+        return;
+    }
+    const result = validateKey(key);
+    if (result.valid) {
+        let msg = '[OK] ACTIVE ';
+        if (result.permanent) msg += 'PERMANENT';
+        else if (result.expiry) msg += 'EXPIRES: ' + result.expiry.toLocaleString();
+        document.getElementById('keyStatusResult').innerHTML = msg + ' | DEVICE: ' + deviceId;
+    } else {
+        document.getElementById('keyStatusResult').innerText = '[!] INVALID OR EXPIRED';
+    }
+});
+
+// Periodic cleanup
+setInterval(() => {
+    if (currentKey && keyExpiry && new Date() > keyExpiry) {
+        localStorage.removeItem('peraim_key');
+        localStorage.removeItem('peraim_expiry');
+        localStorage.removeItem('peraim_active');
+        localStorage.removeItem('peraim_gameid');
+        localStorage.removeItem('peraim_remaining');
+        localStorage.removeItem('peraim_selected_game');
+        currentKey = null;
+        isActivated = false;
+        gameId = null;
+        currentAppliedId = null;
+        showPage('page1');
+        updateDeviceDisplay();
+        if (featureTimerInterval) clearInterval(featureTimerInterval);
+        featureTimerInterval = null;
+        document.getElementById('timerContainer').style.display = 'none';
+        remainingSeconds = 0;
+    }
+}, 5000);
+
+// INIT
+if (!currentKey) showPage('page1');
+else {
+    showPage('page2');
+    document.getElementById('keyTypeDisplay').innerText = (keyExpiry === null) ? 'PERMANENT' : 'TIMED';
+    updateDeviceDisplay();
+    updateGameAvatar(selectedGame);
+    for (let f in featureValues) {
+        updateSliderVisibility(f);
+        const display = document.getElementById('val-' + f);
+        if (display) display.innerText = featureValues[f].value + '%';
+        const fgBtn = document.querySelector(`[data-fullgun="${f}"]`);
+        if (fgBtn) {
+            fgBtn.classList.toggle('on', featureValues[f].fullgunOn);
+            fgBtn.innerText = featureValues[f].fullgunOn ? 'Full súng: ON' : 'Full súng: OFF';
+        }
+        const selector = document.getElementById('gungs-' + f);
+        if (selector) {
+            selector.style.display = featureValues[f].fullgunOn ? 'none' : 'flex';
+            selector.querySelectorAll('[data-gun]').forEach(b => {
+                b.classList.toggle('active', (featureValues[f].guns || []).includes(b.dataset.value));
+            });
+        }
+    }
+    if (isActivated && gameId && remainingSeconds > 0) {
+        document.getElementById('timerContainer').style.display = 'block';
+        document.getElementById('activationSuccessMsg').style.display = 'block';
+        document.getElementById('activationSuccessMsg').innerHTML = '<i class="fas fa-check-circle"></i> [OK] STEALTH AIM INJECTED — ACTIVE ON ACCOUNT';
+        document.getElementById('activeAccountDisplay').innerHTML = '<i class="fas fa-id-card"></i> ACC: ' + gameId;
+        showCodeInjection();
+        startTimerFromExpiry();
+    } else {
+        document.getElementById('timerContainer').style.display = 'none';
+        document.getElementById('codeInjectionDisplay').innerText = '// No code injected yet';
+        if (storedActive && storedRemaining <= 0) {
+            localStorage.removeItem('peraim_active');
+            localStorage.removeItem('peraim_remaining');
+            isActivated = false;
+        }
+    }
+}
+</script>
+</body>
+</html>
